@@ -92,3 +92,21 @@ button.ed__lint-row:hover { background: rgba(253,243,228,0.06); }
 .ed__cue-input { flex: 1; min-width: 0; background: var(--ed-bg-1); border: 1px solid var(--ed-accent); border-radius: 4px; color: var(--ed-fg); font: inherit; padding: 2px 6px; resize: vertical; }
 .ed__cue-input--ms { flex: none; width: 90px; }
 .ed__cue-empty { color: var(--ed-fg-muted); padding: 6px 8px; font-size: 12px; }
+
+/* Stage overlay (spec §5.4–5.8) */
+.ed__stage { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.ed__stage-world { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
+.ed__stage-box { position: absolute; box-sizing: border-box; border: 1px dashed rgba(253,243,228,0.55); pointer-events: auto; cursor: move; touch-action: none; }
+.ed__stage-box--tile { transform: translate(-50%, -50%); }
+.ed__stage-box--active { border: 2px solid var(--ed-accent); }
+.ed__stage-box--ghost { border-style: dotted; cursor: default; }
+.ed__stage-thumb { display: block; width: 100%; height: auto; opacity: 0.45; pointer-events: none; }
+span.ed__stage-thumb, .ed__stage-stub { display: block; width: 100%; aspect-ratio: 1 / 1; background: rgba(0,0,0,0.25); }
+.ed__stage-thumb--round { aspect-ratio: 1 / 1; border-radius: 50%; object-fit: cover; }
+.ed__stage-tag { position: absolute; left: 0; top: 0; transform: translateY(-100%); font: 10px var(--ed-mono); background: var(--ed-bg-2); color: var(--ed-fg); padding: 1px 4px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+.ed__stage-resize { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; background: var(--ed-accent); border-radius: 2px; cursor: nwse-resize; pointer-events: auto; touch-action: none; }
+.ed__stage-frame { position: absolute; box-sizing: border-box; border: 2px solid var(--ed-accent); cursor: move; pointer-events: auto; touch-action: none; }
+.ed__stage-frame--from { border: 2px dashed rgba(253,243,228,0.6); pointer-events: none; }
+.ed__stage-path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ed__stage-path line { stroke: var(--ed-accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.ed__pos-handle { position: absolute; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ed-accent); background: rgba(212,168,67,0.35); cursor: grab; pointer-events: auto; padding: 0; touch-action: none; }
