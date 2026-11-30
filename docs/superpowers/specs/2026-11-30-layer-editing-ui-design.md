@@ -17,6 +17,9 @@ must make it practical by hand.
    skips `media*` actions, so the deck's 17 tiles never appear on the editor canvas.
 4. **Start/end of motion exists only as numbers** — `media_move.to`, `camera.to`.
 5. `PosHandle` calls `updateAction` on every `pointermove`, so one drag is many undo steps.
+6. **Every edit resets the canvas playhead to 0.** `DeckCanvas` resets `t` in an effect keyed on
+   `flat`, and the store rebuilds `beats` (new `FlatBeat` objects) on every commit. Editing a tile
+   or line mid-beat would make it vanish from under the cursor. Fixed here (§5.7).
 
 ## 2. Goals / success criteria
 
@@ -159,12 +162,45 @@ points it already calls `onTime` (seek, play steps, beat change).
   on `x,y`, clamped with `clampFraming`. Dragging the solid rect writes `to: {...to, x, y}` once on
   release (zoom stays in the Inspector field). The existing "Pick on canvas" stays.
 
+### 5.6a Point handle (kept)
+
+`PosHandle`'s job survives inside `StageOverlay` for a selected action with a `pos` field that has
+no box: text without `pos` (default `{0.1, 0.2}`, as today), `note_emitter`, `note_circle`,
+`counter_show`. Same `pos-handle` testid; it now commits once on release. Note sources are in the
+camera world (§5.8); text and counters are not.
+
 ### 5.6 Inspector tidy
 
 - Fields whose keys are a `*.x` / `*.y` pair (`pos`, `to`, `area`) render side by side in one row.
   Implemented in `Inspector.tsx` by pairing adjacent schema entries; `Field` is unchanged.
 - `media` gains nothing new (width already exists); the text `Value` textarea gets a taller
   min-height (96px).
+
+### 5.7 Playhead survives edits
+
+`DeckCanvas` resets `t` to 0 only when the selected beat changes (key: flat index + scene id +
+beat id). A content edit to the same beat pauses playback, clamps `t` to the new duration and
+redraws at it. `DeckCanvas` also publishes `{t, rev}` (bumped after every draw) to the overlay so
+text boxes are re-measured after each paint.
+
+### 5.8 Camera-aware overlay
+
+Tiles live in the camera world in the player (`.cin__world`), so tile boxes, move ghosts/ends,
+camera frames and note-source handles render inside a wrapper carrying the editor's current
+camera transform (`cameraAt(events, beatStart + t)`), exactly like the canvas notes world. Drag
+math converts screen fractions to world fractions (divide deltas by zoom; invert the transform for
+absolute points). Text boxes and text/counter handles stay in screen space (text never moves).
+
+### 5.9 Tile visible at its own start
+
+At a `media` action's start its entrance opacity is 0. `tilesAt` keeps a tile whose owner index is
+the selected action even at opacity 0, so clicking a tile's row (which seeks to its start) still
+shows its box.
+
+### 5.10 Layout
+
+The editor grid's timeline row grows from 216px to 300px; `.ed__timeline` becomes a flex column
+and the cue list scrolls inside it.
 
 ## 6. Data flow
 
@@ -196,6 +232,8 @@ overlay preview state is local and discarded on commit. No new store fields.
   - resizing a tile changes `width`;
   - selecting the `media_move` shows the ghost; dragging the end changes `to`;
   - selecting a camera shows both rects; dragging the target changes `to.x/y`.
+- `.ed__chip` selectors in existing e2e specs become `getByTestId("cue-row")`; rows contain the
+  raw kind string (`clear`, `wait`) so existing `toContainText` assertions hold.
 - Existing tests that use the chip-row testids (`action-up`, `action-down`, `action-dupe`,
   `action-delete`, `action-add`, `pos-handle`) are migrated — known users: `e2e/timeline-actions.spec.ts`,
   `e2e/drag-pos.spec.ts`, `e2e/camera-editor.spec.ts`, `e2e/credits-editor.spec.ts`,
