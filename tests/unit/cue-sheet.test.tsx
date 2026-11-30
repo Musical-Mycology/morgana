@@ -5,6 +5,8 @@ import { CueSheet, playheadIndex } from "@/components/editor/CueSheet";
 import type { CanvasHandle } from "@/components/editor/DeckCanvas";
 import { useEditor } from "@/lib/editor/store";
 import { beatTimeline } from "@/engine/authoring/beat-clock";
+import { DeckAssetsProvider } from "@/engine/asset-resolver-react";
+import { mediaUrl } from "@/lib/api/media-client";
 import { cueRows } from "@/lib/editor/cue-rows";
 import type { DeckDoc } from "@/engine/deck-doc";
 
@@ -124,5 +126,30 @@ describe("CueSheet", () => {
     expect(playheadIndex(r, r[1].start + 0.01)).toBe(1);
     expect(playheadIndex(r, 999)).toBe(2);
     expect(playheadIndex([], 1)).toBeNull();
+  });
+
+  it("playheadIndex honours an atMs-anchored row", () => {
+    const d = { version: 1, meta: { id: "d", title: "T" }, scenes: [{ id: "s", beats: [{ id: "b0", timeline: [
+      { kind: "wait", ms: 1000 },
+      { kind: "screen_fade", to: 1, durationMs: 0, atMs: 500 },
+      { kind: "wait", ms: 1000 },
+    ] }] }] } as unknown as DeckDoc;
+    const r = cueRows(d, 0);
+    expect(r[1].anchored).toBe(true);
+    expect(playheadIndex(r, r[1].start - 0.01)).toBe(0);
+    expect(playheadIndex(r, r[1].start + 0.01)).toBe(1);
+    expect(playheadIndex(r, r[2].start + 0.01)).toBe(2);
+  });
+
+  it("renders uploaded-media thumbnails through the deck asset resolver", () => {
+    const id = "0123456789abcdef.png";
+    const d = { version: 1, meta: { id: "d", title: "T" }, scenes: [{ id: "s", beats: [{ id: "b0", timeline: [
+      { kind: "media", id: "pic", src: `media:${id}`, pos: { x: 0.5, y: 0.5 } },
+    ] }] }] } as unknown as DeckDoc;
+    act(() => { useEditor.getState().load(d); useEditor.getState().select(0); });
+    const ref = { current: { seek: vi.fn(), play: vi.fn(), pause: vi.fn() } } as unknown as RefObject<CanvasHandle | null>;
+    const { container } = render(<DeckAssetsProvider deckId="deck1"><CueSheet canvasRef={ref} t={0} /></DeckAssetsProvider>);
+    const img = container.querySelector("img.ed__cue-thumb");
+    expect(img?.getAttribute("src")).toBe(mediaUrl("deck1", id));
   });
 });

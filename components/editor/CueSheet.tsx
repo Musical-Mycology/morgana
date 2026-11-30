@@ -96,7 +96,7 @@ export function CueSheet({ canvasRef, t }: { canvasRef: RefObject<CanvasHandle |
             <span className="ed__cue-time" title={`beat ${r.start.toFixed(2)}s`}>{r.anchored ? "⚓" : ""}{formatClock(r.deckStart)}</span>
             <span className="ed__cue-body">
               <span className="ed__cue-kind">{r.kind}</span>
-              {r.thumbs.slice(0, 3).map((ref) => <RefThumb key={ref} refKey={ref} className="ed__cue-thumb" />)}
+              {r.thumbs.slice(0, 3).map((ref, i) => <RefThumb key={`${i}:${ref}`} refKey={ref} className="ed__cue-thumb" />)}
               {editing && editing.beat === selected && editing.index === r.index
                 ? <InlineEdit row={r} onDone={(v) => { const e = editing; setEditing(null); if (v != null) commit(e.beat, r, v); }} />
                 : <span className="ed__cue-label" title={r.label}>{r.label}</span>}

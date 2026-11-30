@@ -182,7 +182,7 @@ export default function Editor() {
             : <><DeckCanvas ref={canvasRef} flat={selectedFlat} onTime={onTime} />{beatEmpty && <EmptyBeatHint />}</>}
         </DeckAssetsProvider>
       </div>
-      <Timeline canvasRef={canvasRef} time={time} />
+      <DeckAssetsProvider deckId={deckId}><Timeline canvasRef={canvasRef} time={time} /></DeckAssetsProvider>
       {panel === "settings" ? <DeckSettings /> : panel === "export" ? <ExportPanel /> : panel === "mcp" ? <McpPanel /> : panel === "lint" ? <LintPanel issues={issues} /> : <DeckAssetsProvider deckId={deckId}><Inspector /></DeckAssetsProvider>}
     </div>
     </DeckMediaContext.Provider>
