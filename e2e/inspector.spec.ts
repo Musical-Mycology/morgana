@@ -15,7 +15,7 @@ test("editing a text action's value updates the canvas live", async ({ page, req
 
   await page.goto(`/editor?deck=${id}`);
   await page.getByTestId("filmstrip").locator(".ed__beat").nth(1).click();   // beat 2
-  await page.getByTestId("timeline").locator(".ed__chip").first().click();  // select first action
+  await page.getByTestId("timeline").getByTestId("cue-row").first().click();  // select first action
   const value = page.getByTestId("inspector").locator("textarea").first();
   await expect(value).toBeVisible();
   await value.fill("Edited live");

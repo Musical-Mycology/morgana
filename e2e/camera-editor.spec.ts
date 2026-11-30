@@ -15,12 +15,12 @@ test("add a Camera action, Pick on canvas near an edge (clamped), and the canvas
 
   await page.goto(`/editor?deck=${id}`);
   const timeline = page.getByTestId("timeline");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(2);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(2);
 
   // Add a Camera action after the first wait: it starts at 0.1 s and (1200 ms default) ends at 1.3 s.
-  await timeline.locator(".ed__chip").nth(0).click();
+  await timeline.getByTestId("cue-row").nth(0).click();
   await page.getByTestId("action-add").selectOption("camera");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(3);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(3);
   await expect(page.getByTestId("inspector")).toContainText("Camera action");
 
   // Zoom 3.
@@ -94,7 +94,7 @@ test("the editor canvas host is exactly 16:9 in a short, wide pane and in a tall
   // the art the canvas draws: a wider box would put a pick off the framing it showed.
   await page.setViewportSize({ width: 1600, height: 600 });
   await page.goto(`/editor?deck=${id}`);
-  await page.getByTestId("timeline").locator(".ed__chip").nth(0).click();
+  await page.getByTestId("timeline").getByTestId("cue-row").nth(0).click();
   await page.getByTestId("camera-pick").click();
   const overlay = (await page.getByTestId("camera-pick-overlay").boundingBox())!;
   const art = (await page.locator(".ed__canvas .artstage").boundingBox())!;

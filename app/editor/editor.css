@@ -1,4 +1,4 @@
-.ed { position: fixed; inset: 0; display: grid; grid-template-columns: 200px 1fr 280px; grid-template-rows: 48px 1fr 216px;
+.ed { position: fixed; inset: 0; display: grid; grid-template-columns: 200px 1fr 280px; grid-template-rows: 48px 1fr 300px;
   grid-template-areas: "bar bar bar" "film canvas inspector" "film timeline timeline"; background: var(--ed-bg-0); color: var(--ed-fg); font-family: var(--ed-body); }
 .ed__bar { grid-area: bar; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--ed-bg-2); border-bottom: 1px solid var(--ed-line); }
 .ed__brand { font-family: var(--ed-disp); font-size: 21px; color: var(--ed-accent); line-height: 1; }
@@ -22,7 +22,7 @@
 /* A size container: DeckCanvas sizes its 16:9 host against this box (cqw/cqh). */
 .ed__canvas { grid-area: canvas; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden; min-height: 0; min-width: 0; background: var(--ed-bg-0); container-type: size; }
 .ed__inspector { grid-area: inspector; overflow: auto; background: var(--ed-bg-1); border-left: 1px solid var(--ed-line); padding: 12px; }
-.ed__timeline { grid-area: timeline; background: var(--ed-bg-2); border-top: 1px solid var(--ed-line); padding: 12px 14px; }
+.ed__timeline { grid-area: timeline; background: var(--ed-bg-2); border-top: 1px solid var(--ed-line); padding: 10px 14px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .ed__lbl { font-family: var(--ed-disp); letter-spacing: 0.06em; font-size: 11px; color: var(--ed-fg-muted); text-transform: uppercase; padding: 9px 12px 4px; }
 .ed__layer-toolbar { display: flex; gap: 2px; align-items: center; padding: 2px 8px 6px; flex-wrap: wrap; }
 .ed__layer-add { font-size: 11px; margin-left: auto; }
@@ -69,3 +69,26 @@ button.ed__lint-row:hover { background: rgba(253,243,228,0.06); }
 .ed__ruler { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; margin-bottom: 8px; }
 .ed__ruler-clock { font-family: var(--ed-mono); font-size: 12px; color: var(--ed-fg-muted); }
 .ed__ruler-hint { font-size: 11px; color: var(--ed-fg-muted); margin-bottom: 6px; }
+
+/* Cue sheet (spec §5.2) */
+.ed__transport { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.ed__transport-time { font-family: var(--ed-mono); font-size: 12px; color: var(--ed-fg-muted); white-space: nowrap; }
+.ed__cue-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+.ed__cue-filter { flex: 1; background: var(--ed-bg-1); border: 1px solid var(--ed-line); border-radius: 6px; color: var(--ed-fg); font-size: 12px; padding: 4px 8px; }
+.ed__cues { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
+.ed__cue { display: grid; grid-template-columns: 64px minmax(0, 1fr) 44px auto; gap: 8px; align-items: center; padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; border-left: 2px solid transparent; }
+.ed__cue:hover { background: rgba(253,243,228,0.05); }
+.ed__cue[aria-current="true"] { background: rgba(212,168,67,0.14); outline: 1px solid var(--ed-accent); }
+.ed__cue--wait { opacity: 0.55; padding-block: 0; font-size: 11px; }
+.ed__cue--playhead { border-left-color: var(--ed-accent); }
+.ed__cue-time { font-family: var(--ed-mono); color: var(--ed-fg-muted); font-size: 11px; }
+.ed__cue--playhead .ed__cue-time { color: var(--ed-accent); }
+.ed__cue-body { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.ed__cue-kind { font-family: var(--ed-mono); font-size: 10px; color: var(--ed-fg-muted); flex: none; }
+.ed__cue-thumb { width: 32px; height: 18px; object-fit: cover; border-radius: 3px; flex: none; display: inline-block; background: #0006; }
+.ed__cue-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed__cue-dur { font-family: var(--ed-mono); color: var(--ed-fg-muted); font-size: 11px; text-align: right; }
+.ed__cue-actions { display: flex; gap: 2px; }
+.ed__cue-input { flex: 1; min-width: 0; background: var(--ed-bg-1); border: 1px solid var(--ed-accent); border-radius: 4px; color: var(--ed-fg); font: inherit; padding: 2px 6px; resize: vertical; }
+.ed__cue-input--ms { flex: none; width: 90px; }
+.ed__cue-empty { color: var(--ed-fg-muted); padding: 6px 8px; font-size: 12px; }

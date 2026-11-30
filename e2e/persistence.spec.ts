@@ -12,13 +12,13 @@ test("inspector edits autosave and survive a reload", async ({ page, request }) 
   await request.put(`/api/decks/${id}`, { data: doc });
 
   await page.goto(`/editor?deck=${id}`);
-  await page.getByTestId("timeline").locator(".ed__chip").first().click();      // select the text action
+  await page.getByTestId("timeline").getByTestId("cue-row").first().click();      // select the text action
   const value = page.getByTestId("inspector").locator("textarea").first();
   await value.fill("after-edit");
   await expect(page.getByTestId("save-status")).toHaveText("Saved", { timeout: 15000 });
 
   await page.reload();
-  await page.getByTestId("timeline").locator(".ed__chip").first().click();
+  await page.getByTestId("timeline").getByTestId("cue-row").first().click();
   await expect(page.getByTestId("inspector").locator("textarea").first()).toHaveValue("after-edit");
 
   await request.delete(`/api/decks/${id}`);
