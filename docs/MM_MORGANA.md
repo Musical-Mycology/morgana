@@ -267,7 +267,7 @@ Notable in-repo docs:
   render tiles) and for positioned text (measured from `seek.ts` lines tagged `data-action-index`),
   start→end for a selected `media_move`/`camera`, and a point handle for other `pos` actions. Tile,
   move and camera geometry sits in a camera-transformed world wrapper like `.cin__world`; drag math is
-  in pure `lib/editor/stage-drag.ts`. Every gesture commits once on release (one undo step).
+  in pure `lib/editor/stage-drag.ts`. Every drag/resize commits once on release and every nudge keypress once (one undo step each).
   **Gotcha:** the store rebuilds `beats` on every commit, so `DeckCanvas` must key its playhead reset
   on the beat's identity (`beatKey`), never on `flat` — otherwise every edit jumps the canvas to t = 0.
   Spec: `docs/superpowers/specs/2026-11-30-layer-editing-ui-design.md`.

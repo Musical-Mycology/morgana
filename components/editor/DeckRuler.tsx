@@ -30,7 +30,7 @@ export function DeckRuler({ canvasRef, beatT, loadTrack }: { canvasRef: RefObjec
     const l = locate(layout, to);
     if (!l || l.flatIdx == null) return; // empty scene: nothing to select
     if (l.flatIdx !== selected) select(l.flatIdx);
-    // DeckCanvas resets its time to 0 when the selected beat changes (its [flat] effect); seek
+    // DeckCanvas resets its time to 0 when the selected beat changes (its [beatKey] effect); seek
     // on the next frame so this seek lands after that reset.
     const localT = l.localT;
     requestAnimationFrame(() => canvasRef.current?.seek(localT));

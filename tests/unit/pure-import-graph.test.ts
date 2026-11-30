@@ -50,6 +50,8 @@ test.each([
   "engine/deck/credits.ts",
   "lib/editor/credits-text.ts",
   "lib/editor/cue-rows.ts",
+  "lib/editor/stage-items.ts",
+  "lib/editor/stage-drag.ts",
 ])("%s has a DOM-free runtime import graph", (rel) => {
   const offenders = [...runtimeGraph(resolve(ROOT, rel))]
     .filter((f) => DOM_TOKENS.test(readFileSync(f, "utf8")))
