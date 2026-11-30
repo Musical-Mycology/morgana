@@ -63,6 +63,8 @@ const NODE_IMPORT = /^\s*import\s+(?!type\s)[\s\S]*?from\s+["'](?:node:[^"']+|fs
 test.each([
   "lib/editor/lint.ts",
   "lib/editor/media-refs.ts",
+  "lib/editor/stage-items.ts",
+  "lib/editor/stage-drag.ts",
   "engine/authoring/camera-clock.ts",
   "engine/authoring/fade-clock.ts",
   "engine/deck/credits.ts",
