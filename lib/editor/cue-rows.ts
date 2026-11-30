@@ -64,6 +64,7 @@ export function cueRows(doc: DeckDoc, flatIdx: number): CueRow[] {
     const l = cueLabel(a);
     const rec = a as unknown as Record<string, unknown>;
     const ids = [rec.id, rec.target].filter((v): v is string => typeof v === "string");
+    const atMs = rec.atMs;
     return {
       index,
       kind: a.kind,
@@ -72,7 +73,7 @@ export function cueRows(doc: DeckDoc, flatIdx: number): CueRow[] {
       duration: w.end - w.start,
       ...l,
       search: [l.label, a.kind, ...ids, ...l.thumbs].join(" ").toLowerCase(),
-      anchored: w.end === w.start && AT_MS_KINDS.has(a.kind) && typeof rec.atMs === "number",
+      anchored: w.end === w.start && AT_MS_KINDS.has(a.kind) && typeof atMs === "number" && Number.isFinite(atMs) && atMs >= 0,
     };
   });
 }

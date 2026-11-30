@@ -70,4 +70,39 @@ describe("cueRows", () => {
   it("returns [] for a beat index that does not exist", () => {
     expect(cueRows(doc, 9)).toEqual([]);
   });
+
+  it("adds a pinned scene's durationSec, not its content, to later scenes' deck times", () => {
+    const pinned = { version: 1, meta: { id: "d", title: "T" }, scenes: [
+      { id: "s0", durationSec: 5, beats: [{ id: "b0", timeline: [{ kind: "wait", ms: 2000 }] }] },
+      { id: "s1", beats: [
+        { id: "b1", timeline: [{ kind: "wait", ms: 1500 }] },
+        { id: "b2", timeline: [
+          { kind: "wait", ms: 500 },                                                      // 0: 0–0.5
+          { kind: "screen_fade", to: 0, color: "#fff", durationMs: 0, atMs: 250 },        // 1: 0.25 anchored
+          { kind: "wait", ms: 1000 },                                                     // 2: 0.5–1.5
+        ] },
+      ] },
+    ] } as DeckDoc;
+    // Flat order: s0/b0 = 0, s1/b1 = 1, s1/b2 = 2. Scene 1 starts at the pinned 5 s, beat b2 at +1.5 s.
+    const r = cueRows(pinned, 2);
+    expect(r).toHaveLength(3);
+    expect(r[0].start).toBeCloseTo(0);
+    expect(r[0].deckStart).toBeCloseTo(6.5);
+    expect(r[1].start).toBeCloseTo(0.25);
+    expect(r[1].deckStart).toBeCloseTo(6.75);
+    expect(r[1].anchored).toBe(true);
+    expect(r[2].start).toBeCloseTo(0.5);
+    expect(r[2].deckStart).toBeCloseTo(7.0);
+  });
+
+  it("does not anchor an atMs that is negative", () => {
+    const neg = { version: 1, meta: { id: "d", title: "T" }, scenes: [
+      { id: "s0", beats: [{ id: "b0", timeline: [
+        { kind: "wait", ms: 1000 },
+        { kind: "screen_fade", to: 1, color: "#000", durationMs: 0, atMs: -5 },
+      ] }] },
+    ] } as DeckDoc;
+    const r = cueRows(neg, 0);
+    expect(r[1].anchored).toBe(false);
+  });
 });
