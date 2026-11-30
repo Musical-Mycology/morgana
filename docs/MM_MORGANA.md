@@ -259,6 +259,18 @@ Notable in-repo docs:
   - **Screen fade.** `screen_fade {to 0–1, color hex default #000, durationMs default 1000, 0 = cut}` takes no beat time and holds across beats and scenes (`engine/authoring/fade-clock.ts`, same reach rule as `nightEvents`; `FadeEvent.at` names the source action). `useDeckStage` paints one `.deck__fade` overlay (z 50, last child of the stage wrapper, outside the camera world) in `apply(T)`, write-on-change only; the editor canvas caps it at 50%.
   - **Gotcha — a hidden or recoloured overlay must not keep stale styles.** The browser ignores an invalid CSS colour and keeps the old one, and a `display:none` overlay kept its last opacity/background — both made `/render` DOM depend on the path taken. `paintFadeOverlay` clears background before every write and clears level + colour when off; `fadeEvents` and validation accept hex colours only.
   - Editor: `draw` in the Effect select; a Particles toggle with Color/Rate/Rise; Credits with an Entries textarea (`Role: Name, Name` per line, `lib/editor/credits-text.ts`) that writes only on user edit (MCP-authored items survive opening the inspector), Area fields that seed the default area on first edit, and Duration; Screen fade Level/Color/Duration. Lint: `credits-fast` (> 90 px/s at 1080p), `fade-unfinished` (reuses `fadeEvents`), `draw-long` (> 8 s).
+- **Editor: cue sheet + stage overlay (2026-11-30).** The timeline under the canvas is a cue sheet
+  (`components/editor/CueSheet.tsx`, rows from pure `lib/editor/cue-rows.ts`): deck time, kind,
+  readable label, duration; click selects + seeks; double-click edits text `value` / wait `ms` in
+  place. The canvas carries `StageOverlay` (replaced `PosHandle`): boxes for tiles (from
+  `mediaStateAt` via pure `lib/editor/stage-items.ts`, drawn by the overlay because `seek.ts` does not
+  render tiles) and for positioned text (measured from `seek.ts` lines tagged `data-action-index`),
+  start→end for a selected `media_move`/`camera`, and a point handle for other `pos` actions. Tile,
+  move and camera geometry sits in a camera-transformed world wrapper like `.cin__world`; drag math is
+  in pure `lib/editor/stage-drag.ts`. Every gesture commits once on release (one undo step).
+  **Gotcha:** the store rebuilds `beats` on every commit, so `DeckCanvas` must key its playhead reset
+  on the beat's identity (`beatKey`), never on `flat` — otherwise every edit jumps the canvas to t = 0.
+  Spec: `docs/superpowers/specs/2026-11-30-layer-editing-ui-design.md`.
 - **`BeatStage` drives text, notes, and objects from one clock.** `CinematicSlide`'s `onTime`
   fires with the exact beat-local `t` it just painted (from the ticker, from `seek()`, or from
   the static-mode settle), and `BeatStage` paints `ObjectStage` and `NoteField` from that same

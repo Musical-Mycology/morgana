@@ -18,6 +18,6 @@ test("open editor → demo loads → navigate + scrub", async ({ page }) => {
     set.call(el, "99");
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await expect(page.getByText("Scrub the timeline.")).toBeVisible();
+  await expect(page.getByTestId("canvas-text").getByText("Scrub the timeline.")).toBeVisible();
   expect(errors).toEqual([]);
 });
