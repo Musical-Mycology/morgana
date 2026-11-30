@@ -40,20 +40,23 @@ export function renderBeatAt(timeline: Action[], t: number, ctx: SeekCtx): void 
   ctx.textHost.style.opacity = "";
   const clips = new ClipFold();
   if (ctx.entryArt) clips.step(ctx.entryArt);
-  for (const { action, start, end } of beatTimeline(timeline)) {
+  const windows = beatTimeline(timeline);
+  for (let index = 0; index < windows.length; index++) {
+    const { action, start, end } = windows[index];
     if (start > t) break;                       // not reached yet (strictly after t)
     const dur = end - start;
     const p = dur <= 0 ? 1 : Math.min(1, (t - start) / dur); // local progress 0..1
-    applyAt(action, p, ctx, action.kind === "art" ? clips.step(action.art) : undefined);
+    applyAt(action, p, ctx, action.kind === "art" ? clips.step(action.art) : undefined, index);
   }
 }
 
-function applyAt(a: Action, p: number, ctx: SeekCtx, artClips?: ArtClips): void {
+function applyAt(a: Action, p: number, ctx: SeekCtx, artClips: ArtClips | undefined, index: number): void {
   switch (a.kind) {
     case "text": {
       const el = document.createElement("p");
       el.className = "cin__line cin__line--" + (a.size ?? "lg");
       el.textContent = a.value;
+      el.dataset.actionIndex = String(index); // editor overlay: which action painted this line (inert)
       el.style.opacity = String(p);
       el.style.transform = a.in === "flyUp" ? `translateY(${(1 - p) * 40}px)` : a.in === "fadeSide" ? `translateX(${(1 - p) * 24}px)` : "";
       if (a.align) el.style.textAlign = a.align;
