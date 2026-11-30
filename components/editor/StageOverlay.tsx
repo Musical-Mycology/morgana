@@ -77,6 +77,10 @@ export function StageOverlay({ hostRef, t, rev, beatStart }: StageOverlayProps) 
   // Arrow keys nudge the selected action's point: one press, one write. Only a point that is set.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const t = e.target as EventTarget | null;
+      // Window/document/body, or inside the canvas host; anywhere else (cue sheet, panels, buttons) keeps its own keys.
+      const global = !(t instanceof Node) || t === document || t === document.body;
+      if (!global && !hostRef.current?.contains(t as Node)) return;
       if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey || selectedAction == null) return;
       const anc = anchorOf(timeline[selectedAction]);
       if (!anc || !anc.set) return;
@@ -87,7 +91,7 @@ export function StageOverlay({ hostRef, t, rev, beatStart }: StageOverlayProps) 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [timeline, selected, selectedAction, updateAction]);
+  }, [timeline, selected, selectedAction, updateAction, hostRef]);
 
   /** The offset a move drag in flight gives `index`'s box: the same snapped/locked point the commit will write. */
   const dragged = (index: number): { ox: number; oy: number } => {
@@ -206,6 +210,13 @@ export function StageOverlay({ hostRef, t, rev, beatStart }: StageOverlayProps) 
     <div className="ed__stage" data-testid="stage-overlay">
       {/* Tiles, move paths, camera frames and note handles live in the camera world, as in the player. */}
       <div className="ed__stage-world" style={{ transform: cameraTransform(cam) }}>
+        {/* Camera frames first, so tile boxes paint above and take clicks where they overlap. */}
+        {frames && <div data-testid="stage-cam-from" className="ed__stage-frame ed__stage-frame--from" style={rectStyle(frames.from)} />}
+        {frames && (
+          <div data-testid="stage-cam-to" className="ed__stage-frame"
+            style={rectStyle(preview?.index === selectedAction ? panFrame(frames.to, preview.dx, preview.dy) : frames.to)}
+            onPointerDown={camDown(selectedAction!, camSel!, frames.to)} />
+        )}
         {tiles.filter((g) => !(moveSel && g.id === moveSel.id)).map((g) =>
           tileBox(g, { index: g.ownerIndex, testId: "stage-box", opacity: g.opacity, active: g.ownerIndex === selectedAction, resizable: g.ownerIndex === selectedAction }))}
         {span?.from && (
@@ -215,12 +226,6 @@ export function StageOverlay({ hostRef, t, rev, beatStart }: StageOverlayProps) 
         )}
         {span?.from && tileBox(span.from, { index: selectedAction!, testId: "stage-move-ghost", active: false, ghost: true })}
         {span && tileBox(span.to, { index: selectedAction!, testId: "stage-move-end", active: true, resizable: true })}
-        {frames && <div data-testid="stage-cam-from" className="ed__stage-frame ed__stage-frame--from" style={rectStyle(frames.from)} />}
-        {frames && (
-          <div data-testid="stage-cam-to" className="ed__stage-frame"
-            style={rectStyle(preview?.index === selectedAction ? panFrame(frames.to, preview.dx, preview.dy) : frames.to)}
-            onPointerDown={camDown(selectedAction!, camSel!, frames.to)} />
-        )}
         {pointHandle(true)}
       </div>
       {texts.map((b) => {

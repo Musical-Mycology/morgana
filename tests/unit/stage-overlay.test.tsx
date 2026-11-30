@@ -80,4 +80,34 @@ describe("StageOverlay", () => {
     expect(pos()).toEqual({ x: 0.3, y: 0.4 });
     input.remove();
   });
+
+  it("arrow keys do nothing while focus is inside the cue sheet or on a button", () => {
+    act(() => useEditor.getState().selectAction(0));
+    mount(1);
+    const sheet = document.createElement("div");
+    sheet.setAttribute("data-testid", "cue-sheet");
+    const row = document.createElement("div");
+    row.tabIndex = 0;
+    sheet.appendChild(row);
+    const btn = document.createElement("button");
+    document.body.append(sheet, btn);
+    fireEvent.keyDown(row, { key: "ArrowRight" });
+    fireEvent.keyDown(btn, { key: "ArrowRight" });
+    expect(pos()).toEqual({ x: 0.3, y: 0.4 });
+    sheet.remove();
+    btn.remove();
+  });
+
+  it("nudge ignores modifiers, a text action with no pos, and a camera action", () => {
+    act(() => useEditor.getState().selectAction(0));
+    mount(1);
+    for (const m of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) fireEvent.keyDown(window, { key: "ArrowRight", ...m });
+    expect(pos()).toEqual({ x: 0.3, y: 0.4 });
+    const past = useEditor.getState().past.length;
+    for (const i of [4, 3]) {
+      act(() => useEditor.getState().selectAction(i));
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    }
+    expect(useEditor.getState().past.length).toBe(past);
+  });
 });
