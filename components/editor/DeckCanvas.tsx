@@ -37,6 +37,10 @@ export const DeckCanvas = forwardRef<CanvasHandle, { flat: FlatBeat | null; onTi
     const raf = useRef<number | null>(null);
     const [night, setNight] = useState(0.6);
     const [preview, setPreview] = useState(false);
+    // What the overlay needs after each paint: the painted t, and a counter so it re-measures text.
+    const [paint, setPaint] = useState({ t: 0, rev: 0 });
+    void paint; // used by the stage overlay (Task 6), which removes this line
+    const painted = () => setPaint((p) => ({ t: t.current, rev: p.rev + 1 }));
     const doc = useEditor((s) => s.doc);
     const selected = useEditor((s) => s.selected);
     const loc = doc ? beatLocation(doc, selected) : null;
@@ -74,24 +78,35 @@ export const DeckCanvas = forwardRef<CanvasHandle, { flat: FlatBeat | null; onTi
     const cancel = () => { if (raf.current != null) cancelAnimationFrame(raf.current); raf.current = null; };
 
     useImperativeHandle(ref, () => ({
-      seek: (to) => { cancel(); t.current = Math.max(0, Math.min(dur(), to)); setPreview(t.current > 0); draw(); onTime?.(t.current, dur()); },
+      seek: (to) => { cancel(); t.current = Math.max(0, Math.min(dur(), to)); setPreview(t.current > 0); draw(); onTime?.(t.current, dur()); painted(); },
       pause: () => cancel(),
       play: () => {
         cancel(); setPreview(true);
         let last = performance.now();
         const step = (now: number) => {
           t.current = Math.min(dur(), t.current + (now - last) / 1000); last = now;
-          draw(); onTime?.(t.current, dur());
+          draw(); onTime?.(t.current, dur()); painted();
           if (t.current < dur()) raf.current = requestAnimationFrame(step); else raf.current = null;
         };
         raf.current = requestAnimationFrame(step);
       },
     }), [flat, onTime]);
 
-    useEffect(() => { cancel(); t.current = 0; setPreview(false); draw(); onTime?.(0, dur()); return cancel; }, [flat]);
-    useEffect(() => { draw(); }, [scene, beatIndex, camEvents, beatStart, fadeEv]);
+    // A different beat starts at 0. Keyed on the beat's identity, not on `flat`: the store rebuilds
+    // `beats` on every commit, so `flat` changes on every edit. Declared first so a beat switch resets
+    // before the [flat] effect below repaints.
+    const beatKey = flat ? `${selected}:${flat.sceneId}/${flat.beat.id}` : "";
+    useEffect(() => { cancel(); t.current = 0; setPreview(false); return cancel; }, [beatKey]);
+    // Same beat, new content (an edit): pause, keep the playhead clamped to the new length, repaint there.
+    useEffect(() => {
+      cancel();
+      t.current = Math.min(t.current, dur());
+      setPreview(t.current > 0);
+      draw(); onTime?.(t.current, dur()); painted();
+    }, [flat]);
+    useEffect(() => { draw(); painted(); }, [scene, beatIndex, camEvents, beatStart, fadeEv]);
     // Picking pauses canvas playback: the pick reads against a still, full-frame stage.
-    useEffect(() => { if (picking) cancel(); draw(); }, [picking]);
+    useEffect(() => { if (picking) cancel(); draw(); painted(); }, [picking]);
 
     return (
       // Exactly 16:9 in any pane shape: the width is the smaller of the parent's width and the pane's
