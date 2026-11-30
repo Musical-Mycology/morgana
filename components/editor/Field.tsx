@@ -41,7 +41,7 @@ export function Field({ spec, value, onChange, extra }: { spec: FieldSpec; value
       <span style={{ display: "block", fontSize: 11, color: "var(--ed-fg-muted)", marginBottom: 4 }}>{spec.label}</span>
       {spec.type === "textarea" ? (
         <textarea
-          style={{ ...base, minHeight: 48, resize: "vertical" }}
+          style={{ ...base, minHeight: 96, resize: "vertical" }}
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
         />

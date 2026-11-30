@@ -10,7 +10,7 @@ test("dragging the pos handle writes the action's pos and shows a Pos X field", 
   await request.put(`/api/decks/${id}`, { data: doc });
 
   await page.goto(`/editor?deck=${id}`);
-  await page.getByTestId("timeline").locator(".ed__chip").first().click();   // select the text action
+  await page.getByTestId("timeline").getByTestId("cue-row").first().click();   // select the text action
   const handle = page.getByTestId("pos-handle");
   await expect(handle).toBeVisible();
 

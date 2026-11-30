@@ -11,10 +11,9 @@ import { paintFadeOverlay } from "@/engine/components/fade-overlay";
 import type { Action } from "@/engine/deck/types";
 import { textScaleStyle } from "@/engine/deck-doc";
 import { useEditor } from "@/lib/editor/store";
-import { descriptorFor } from "@/lib/editor/registry";
-import { getPath } from "@/lib/editor/paths";
 import { beatLocation, type FlatBeat } from "@/lib/editor/flatten-beats";
 import { ObjectsLayer } from "./ObjectsLayer";
+import { StageOverlay } from "./StageOverlay";
 import { ObjectStage, type ObjectStageHandle } from "./ObjectStage";
 import { CameraPick, effectiveZoom, type CameraPickPoint } from "./CameraPick";
 
@@ -38,6 +37,9 @@ export const DeckCanvas = forwardRef<CanvasHandle, { flat: FlatBeat | null; onTi
     const raf = useRef<number | null>(null);
     const [night, setNight] = useState(0.6);
     const [preview, setPreview] = useState(false);
+    // What the overlay needs after each paint: the painted t, and a counter so it re-measures text.
+    const [paint, setPaint] = useState({ t: 0, rev: 0 });
+    const painted = () => setPaint((p) => ({ t: t.current, rev: p.rev + 1 }));
     const doc = useEditor((s) => s.doc);
     const selected = useEditor((s) => s.selected);
     const loc = doc ? beatLocation(doc, selected) : null;
@@ -75,24 +77,35 @@ export const DeckCanvas = forwardRef<CanvasHandle, { flat: FlatBeat | null; onTi
     const cancel = () => { if (raf.current != null) cancelAnimationFrame(raf.current); raf.current = null; };
 
     useImperativeHandle(ref, () => ({
-      seek: (to) => { cancel(); t.current = Math.max(0, Math.min(dur(), to)); setPreview(t.current > 0); draw(); onTime?.(t.current, dur()); },
+      seek: (to) => { cancel(); t.current = Math.max(0, Math.min(dur(), to)); setPreview(t.current > 0); draw(); onTime?.(t.current, dur()); painted(); },
       pause: () => cancel(),
       play: () => {
         cancel(); setPreview(true);
         let last = performance.now();
         const step = (now: number) => {
           t.current = Math.min(dur(), t.current + (now - last) / 1000); last = now;
-          draw(); onTime?.(t.current, dur());
+          draw(); onTime?.(t.current, dur()); painted();
           if (t.current < dur()) raf.current = requestAnimationFrame(step); else raf.current = null;
         };
         raf.current = requestAnimationFrame(step);
       },
     }), [flat, onTime]);
 
-    useEffect(() => { cancel(); t.current = 0; setPreview(false); draw(); onTime?.(0, dur()); return cancel; }, [flat]);
-    useEffect(() => { draw(); }, [scene, beatIndex, camEvents, beatStart, fadeEv]);
+    // A different beat starts at 0. Keyed on the beat's identity, not on `flat`: the store rebuilds
+    // `beats` on every commit, so `flat` changes on every edit. Declared first so a beat switch resets
+    // before the [flat] effect below repaints.
+    const beatKey = flat ? `${selected}:${flat.sceneId}/${flat.beat.id}` : "";
+    useEffect(() => { cancel(); t.current = 0; setPreview(false); return cancel; }, [beatKey]);
+    // Same beat, new content (an edit): pause, keep the playhead clamped to the new length, repaint there.
+    useEffect(() => {
+      cancel();
+      t.current = Math.min(t.current, dur());
+      setPreview(t.current > 0);
+      draw(); onTime?.(t.current, dur()); painted();
+    }, [flat]);
+    useEffect(() => { draw(); painted(); }, [scene, beatIndex, camEvents, beatStart, fadeEv]);
     // Picking pauses canvas playback: the pick reads against a still, full-frame stage.
-    useEffect(() => { if (picking) cancel(); draw(); }, [picking]);
+    useEffect(() => { if (picking) cancel(); draw(); painted(); }, [picking]);
 
     return (
       // Exactly 16:9 in any pane shape: the width is the smaller of the parent's width and the pane's
@@ -112,65 +125,25 @@ export const DeckCanvas = forwardRef<CanvasHandle, { flat: FlatBeat | null; onTi
         {/* CinematicSlide's own `.cin` rule (position:relative) + `.cin__stage` (z-index:2) never apply here —
             CinematicSlide isn't mounted on this route, so this wrapper is otherwise static and paints BELOW
             NoteField's positioned z-index:2 regardless of DOM order. Pin it explicitly above notes (z-index:2)
-            and below PosHandle (5) / ObjectStage (6), matching BeatStage's effective art -> notes -> text -> objects order. */}
+            and below StageOverlay (5) / ObjectStage (6), matching BeatStage's effective art -> notes -> text -> objects order. */}
         {/* Display-only caption layer: renderBeatAt only ever paints text nodes here, nothing
             interactive. Every sibling layer in this stack states its pointer-events intent
-            explicitly (NoteField, ObjectStage, ObjectsLayer, PosHandle) — match that convention
+            explicitly (NoteField, ObjectStage, ObjectsLayer, StageOverlay) — match that convention
             so this box doesn't silently swallow clicks meant for a future lower layer. */}
         <div className="cin" style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none" }}><div className="cin__stage"><div ref={textHost} className="cin__text" style={{ position: "absolute", inset: 0, maxWidth: "none" }} data-testid="canvas-text" /></div></div>
         {/* Screen fade preview, capped at 50% so the beat stays editable (spec §4). z 4: over art, notes and
             text; under the pos handle (5) and objects (6). */}
         <div className="deck__fade" ref={fadeEl} aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 4 }} />
         <ObjectStage ref={objStage} scene={scene ?? { id: "", beats: [] }} active={preview} />
-        <PosHandle hostRef={host} redraw={draw} />
+        {/* Editable outlines (spec §5.4). z 5: over art/notes/text/fade, under ObjectStage (6). Hidden
+            while picking: the pick reads against a bare full-frame stage. */}
+        {!picking && <StageOverlay hostRef={host} t={paint.t} rev={paint.rev} beatStart={beatStart} />}
         {!preview && <ObjectsLayer hostRef={host} />}
         {picking && <PickLayer action={pickAction} zoom={effectiveZoom(flat!.beat.timeline, selectedAction!, beatStart, camEvents)} />}
       </div>
     );
   },
 );
-
-/** Draggable position handle for the selected pos-bearing action. Its own pointer-events layer. */
-function PosHandle({ hostRef, redraw }: { hostRef: React.RefObject<HTMLDivElement | null>; redraw: () => void }) {
-  const beats = useEditor((s) => s.beats);
-  const selected = useEditor((s) => s.selected);
-  const selectedAction = useEditor((s) => s.selectedAction);
-  const updateAction = useEditor((s) => s.updateAction);
-  const action = selectedAction != null ? beats[selected]?.beat.timeline[selectedAction] : undefined;
-  const hasPos = !!action && descriptorFor(action).schema.some((f) => f.key === "pos.x");
-  if (!action || !hasPos) return null;
-
-  const pos = (getPath(action, "pos") as { x: number; y: number } | undefined) ?? { x: 0.1, y: 0.2 };
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    e.preventDefault();
-    const move = (ev: PointerEvent) => {
-      const rect = hostRef.current?.getBoundingClientRect();
-      if (!rect || rect.width === 0) return;
-      const x = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
-      const y = Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height));
-      updateAction(selected, selectedAction!, "pos", { x: Number(x.toFixed(3)), y: Number(y.toFixed(3)) });
-      redraw();
-    };
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  };
-
-  return (
-    <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }}>
-      <button
-        data-testid="pos-handle"
-        onPointerDown={onPointerDown}
-        style={{
-          position: "absolute", left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, transform: "translate(-50%, -50%)",
-          width: 18, height: 18, borderRadius: "50%", border: "2px solid var(--ed-accent)", background: "rgba(212,168,67,0.35)",
-          cursor: "grab", pointerEvents: "auto", padding: 0,
-        }}
-      />
-    </div>
-  );
-}
 
 /** Pick on canvas for the selected camera action: one click writes `to` whole ({...to, x, y}) — one
  *  undo step — and leaves pick mode; Esc just leaves it. `zoom` is the action's effective zoom. */

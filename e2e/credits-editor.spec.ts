@@ -21,12 +21,12 @@ test("add Credits and type entries: they save parsed and the canvas rolls; a scr
 
   await page.goto(`/editor?deck=${id}`);
   const timeline = page.getByTestId("timeline");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(2);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(2);
 
   // Credits after the first wait: 0.1 s → 20.1 s (default 20000 ms).
-  await timeline.locator(".ed__chip").nth(0).click();
+  await timeline.getByTestId("cue-row").nth(0).click();
   await page.getByTestId("action-add").selectOption("credits");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(3);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(3);
   await expect(page.getByTestId("inspector")).toContainText("Credits action");
   await page.getByTestId("field-items").fill("Directed by: Ann Lee\nMusic: Bo Chen, Cy Diaz\nThanks for watching");
   await expect(page.getByTestId("save-status")).toHaveText("Saved");
@@ -68,9 +68,9 @@ test("add Credits and type entries: they save parsed and the canvas rolls; a scr
   expect(Math.abs(r.nameLH - r.vh * CREDITS_NAME_LH)).toBeGreaterThan(1); // would be equal if cqh fell back to the viewport
 
   // A screen fade after the roll (20.1 s, 1000 ms to 1): the preview is capped at 50%.
-  await timeline.locator(".ed__chip").nth(1).click();
+  await timeline.getByTestId("cue-row").nth(1).click();
   await page.getByTestId("action-add").selectOption("screen_fade");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(4);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(4);
   await expect(page.getByTestId("save-status")).toHaveText("Saved");
   const fade = canvas.locator(".deck__fade");
   await scrub(page, 20.35);                                   // level 0.25: under the cap
@@ -96,8 +96,8 @@ test("a screen fade with atMs survives an inspector edit and save, and previews 
 
   await page.goto(`/editor?deck=${id}`);
   const timeline = page.getByTestId("timeline");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(3);
-  await timeline.locator(".ed__chip").nth(2).click();
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(3);
+  await timeline.getByTestId("cue-row").nth(2).click();
   await expect(page.getByTestId("inspector")).toContainText("Screen fade");
   await page.getByTestId("field-durationMs").fill("1500");
   await expect(page.getByTestId("save-status")).toHaveText("Saved");

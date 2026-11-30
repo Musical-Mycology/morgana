@@ -11,36 +11,36 @@ test("add / reorder / duplicate / convert / delete actions on the timeline, and 
 
   await page.goto(`/editor?deck=${id}`);
   const timeline = page.getByTestId("timeline");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(2);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(2);
 
   // Add: select the "wait" chip, add a "Clear" action after it.
-  await timeline.locator(".ed__chip").nth(1).click();
+  await timeline.getByTestId("cue-row").nth(1).click();
   await page.getByTestId("action-add").selectOption("clear");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(3);
-  await expect(timeline.locator(".ed__chip").nth(2)).toContainText("clear");
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(3);
+  await expect(timeline.getByTestId("cue-row").nth(2)).toContainText("clear");
 
   // Reorder: move the new "clear" chip up one slot (now at index 2, moves to index 1).
-  await timeline.locator(".ed__chip").nth(2).click();
+  await timeline.getByTestId("cue-row").nth(2).click();
   await page.getByTestId("action-up").click();
-  await expect(timeline.locator(".ed__chip").nth(1)).toContainText("clear");
+  await expect(timeline.getByTestId("cue-row").nth(1)).toContainText("clear");
 
   // Duplicate: duplicate the (now-selected) "clear" chip at index 1.
   await page.getByTestId("action-dupe").click();
-  await expect(timeline.locator(".ed__chip")).toHaveCount(4);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(4);
 
   // Convert: convert the first chip ("text") to "wait" via the Inspector.
-  await timeline.locator(".ed__chip").nth(0).click();
+  await timeline.getByTestId("cue-row").nth(0).click();
   await page.getByTestId("action-convert").selectOption("wait");
-  await expect(timeline.locator(".ed__chip").nth(0)).toContainText("wait");
+  await expect(timeline.getByTestId("cue-row").nth(0)).toContainText("wait");
 
   // Delete: delete the now-selected (converted) chip.
-  await timeline.locator(".ed__chip").nth(0).click();
+  await timeline.getByTestId("cue-row").nth(0).click();
   await page.getByTestId("action-delete").click();
-  await expect(timeline.locator(".ed__chip")).toHaveCount(3);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(3);
 
   // Undo restores the prior state.
   await page.getByTestId("undo").click();
-  await expect(timeline.locator(".ed__chip")).toHaveCount(4);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(4);
 
   await request.delete(`/api/decks/${id}`);
 });

@@ -261,6 +261,18 @@ Notable in-repo docs:
   - **Text flash.** `flash?: boolean` on a `text` action swells a warm gold glow (three stacked em-sized `drop-shadow`s on the line element) while the line comes in: `flashGlowAt(p, hold)` in `cinematic-anim.ts` is a pure smoothstep to full at 60% of the intro and back down to `hold` at its end, painted through a proxy clock and spanning exactly `introDuration(a)`, so it seeks and renders like the intro. `flashHold?: number` (0–1, default 0) is the glow kept once the line settles; at 0 no filter is left. The peak is late because a drop-shadow follows the line's own opacity. Editor: a Glow flash checkbox and a Glow kept slider.
   - **Deck text scale.** `meta.textScale?: number` (0.5–2) multiplies every text size token (`TEXT_SIZES`, the investor-treatment sizes, cursive) and the credits roll's font, line heights and gaps. It reaches CSS as the `--cin-text-scale` variable (`TEXT_SCALE_VAR` in `cinematic-style.ts`), set by `textScaleStyle(meta)` on each stage container: TimedPlayer's `.play__frame`, RenderStage's root and the editor canvas host. A stage without it scales by 1. Lint's `credits-fast` estimate multiplies the roll's block height by it.
   - Editor: `draw` in the Effect select; a Particles toggle with Color/Rate/Rise; Credits with an Entries textarea (`Role: Name, Name` per line, `lib/editor/credits-text.ts`) that writes only on user edit (MCP-authored items survive opening the inspector), Area fields that seed the default area on first edit, and Duration; Screen fade Level/Color/Duration. Lint: `credits-fast` (> 90 px/s at 1080p), `fade-unfinished` (reuses `fadeEvents`), `draw-long` (> 8 s).
+- **Editor: cue sheet + stage overlay (2026-11-30).** The timeline under the canvas is a cue sheet
+  (`components/editor/CueSheet.tsx`, rows from pure `lib/editor/cue-rows.ts`): deck time, kind,
+  readable label, duration; click selects + seeks; double-click edits text `value` / wait `ms` in
+  place. The canvas carries `StageOverlay` (replaced `PosHandle`): boxes for tiles (from
+  `mediaStateAt` via pure `lib/editor/stage-items.ts`, drawn by the overlay because `seek.ts` does not
+  render tiles) and for positioned text (measured from `seek.ts` lines tagged `data-action-index`),
+  start→end for a selected `media_move`/`camera`, and a point handle for other `pos` actions. Tile,
+  move and camera geometry sits in a camera-transformed world wrapper like `.cin__world`; drag math is
+  in pure `lib/editor/stage-drag.ts`. Every drag/resize commits once on release and every nudge keypress once (one undo step each).
+  **Gotcha:** the store rebuilds `beats` on every commit, so `DeckCanvas` must key its playhead reset
+  on the beat's identity (`beatKey`), never on `flat` — otherwise every edit jumps the canvas to t = 0.
+  Spec: `docs/superpowers/specs/2026-11-30-layer-editing-ui-design.md`.
 - **`BeatStage` drives text, notes, and objects from one clock.** `CinematicSlide`'s `onTime`
   fires with the exact beat-local `t` it just painted (from the ticker, from `seek()`, or from
   the static-mode settle), and `BeatStage` paints `ObjectStage` and `NoteField` from that same

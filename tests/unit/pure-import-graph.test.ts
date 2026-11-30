@@ -49,6 +49,9 @@ test.each([
   "engine/authoring/camera-clock.ts",
   "engine/deck/credits.ts",
   "lib/editor/credits-text.ts",
+  "lib/editor/cue-rows.ts",
+  "lib/editor/stage-items.ts",
+  "lib/editor/stage-drag.ts",
 ])("%s has a DOM-free runtime import graph", (rel) => {
   const offenders = [...runtimeGraph(resolve(ROOT, rel))]
     .filter((f) => DOM_TOKENS.test(readFileSync(f, "utf8")))
@@ -62,6 +65,8 @@ const NODE_IMPORT = /^\s*import\s+(?!type\s)[\s\S]*?from\s+["'](?:node:[^"']+|fs
 test.each([
   "lib/editor/lint.ts",
   "lib/editor/media-refs.ts",
+  "lib/editor/stage-items.ts",
+  "lib/editor/stage-drag.ts",
   "engine/authoring/camera-clock.ts",
   "engine/authoring/fade-clock.ts",
   "engine/deck/credits.ts",

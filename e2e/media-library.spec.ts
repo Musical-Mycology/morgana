@@ -41,7 +41,7 @@ test("media library: upload, HEVC rejection, pick a clip as art, set its in-poin
 
   // Add an Art action; it is selected and defaults to panel 1.01.
   await page.getByTestId("action-add").selectOption("art");
-  await expect(timeline.locator(".ed__chip")).toHaveCount(1);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(1);
   const field = page.getByTestId("field-art.to");
   await expect(field.getByTestId("asset-chip-1.01")).toBeVisible();
 
@@ -69,7 +69,7 @@ test("media library: upload, HEVC rejection, pick a clip as art, set its in-poin
   // Saved: the clip options live at art.clips[ref], written whole.
   await expect(page.getByTestId("save-status")).toHaveText("Saved");
   await page.reload();
-  await expect(timeline.locator(".ed__chip")).toHaveCount(1);
+  await expect(timeline.getByTestId("cue-row")).toHaveCount(1);
   const saved = (await (await request.get(`/api/decks/${id}`)).json()) as {
     scenes: { beats: { timeline: { kind: string; art?: { to: unknown; clips?: Record<string, { in?: number }> } }[] }[] }[];
   };
