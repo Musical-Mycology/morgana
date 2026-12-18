@@ -53,7 +53,7 @@ things about it are load-bearing:
 
 ## Where
 
-MM runs one private internal instance (Mycelium, container, gated) for
+MM runs one private internal instance (container, gated) for
 authoring MM deck content; it uses the repo's own `MORGANA_BASE_PATH`
 sub-path support and no Morgana-side MM coupling. Deployment detail lives in
 MM-internal docs, not here. The deployment target is otherwise deliberately
